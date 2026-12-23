@@ -1,0 +1,12 @@
+- {expect: keep, title: "Major AI lab releases a new flagship model with lower API prices"}
+- {expect: keep, title: "Prompt injection flaw lets web pages steal data from a popular coding agent"}
+- {expect: keep, title: "New MCP specification changes how servers handle authentication"}
+- {expect: keep, title: "How we built evals for our customer support agent, and what we got wrong"}
+- {expect: keep, title: "Postgres extension makes filtered vector search ten times faster"}
+- {expect: keep, title: "GitHub lets coding agents fix failing builds without a person starting them"}
+- {expect: drop, title: "AI startup raises $300 million at a $4 billion valuation"}
+- {expect: drop, title: "Celebrity chef launches a new line of kitchen knives"}
+- {expect: drop, title: "The history of lighthouses on the Atlantic coast"}
+- {expect: drop, title: "10 ChatGPT prompts that will change your morning routine"}
+- {expect: drop, title: "Chief executive of AI company buys a sports team"}
+- {expect: drop, title: "Show HN: I restored a 1970s synthesizer"}
