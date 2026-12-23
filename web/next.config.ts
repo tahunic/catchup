@@ -9,7 +9,6 @@ try {
 
 const config: NextConfig = {
   poweredByHeader: false,
-  agentRules: false, // the root AGENTS.md covers this repo
   turbopack: { root: import.meta.dirname },
 };
 
