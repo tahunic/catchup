@@ -6,7 +6,9 @@ services:
       POSTGRES_PASSWORD: catchup
       POSTGRES_DB: catchup
     ports: ["127.0.0.1:5432:5432"]
-    volumes: ["db:/var/lib/postgresql/data"]
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./db/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U catchup"]
       interval: 3s

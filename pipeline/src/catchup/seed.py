@@ -1,6 +1,7 @@
 """Loads the topic map, the placement quiz and the sample issues. Safe to run again."""
 
 import json
+import random
 from typing import Any
 
 import psycopg
@@ -76,6 +77,7 @@ def _questions(
 ) -> None:
     for position, q in enumerate(questions, 1):
         kind = q.get("kind", "choice")
+        options, correct = _mixed(q) if kind == "choice" else (None, None)
         conn.execute(
             """insert into questions (issue_id, topic_id, position, kind, prompt, options,
                                       correct_index, model_answer, explanation)
@@ -90,9 +92,16 @@ def _questions(
                 position,
                 kind,
                 q["prompt"],
-                json.dumps(q["options"]) if kind == "choice" else None,
-                q.get("correct"),
+                json.dumps(options) if options else None,
+                correct,
                 q.get("model_answer"),
                 q["explanation"],
             ),
         )
+
+
+def _mixed(question: dict[str, Any]) -> tuple[list[str], int]:
+    """Shuffles the options the same way every time, so seeding again keeps saved answers valid."""
+    options = list(question["options"])
+    random.Random(question["prompt"]).shuffle(options)
+    return options, options.index(question["options"][question["correct"]])

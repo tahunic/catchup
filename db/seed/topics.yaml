@@ -153,21 +153,21 @@
   demand: 4
   prerequisites: [tool-use]
 - id: llm-ops
-  stage: Production
+  stage: Shipping
   title: Shipping LLM features
   summary: Versioned prompts, rollouts, fallbacks, retries and handling provider outages.
   why: This is where your existing engineering experience counts most.
   demand: 4
   prerequisites: [evals, tracing]
 - id: fine-tuning
-  stage: Production
+  stage: Shipping
   title: Fine-tuning
   summary: Training an existing model further on your own examples, and when that is worth it.
   why: Appears in a good share of postings, though most teams need it less than they expect.
   demand: 3
   prerequisites: [evals]
 - id: open-models
-  stage: Production
+  stage: Shipping
   title: Running open models
   summary: Hosting models yourself, quantization and serving tools.
   why: Matters where privacy, cost or offline use rules out a hosted API.
