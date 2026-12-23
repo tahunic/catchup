@@ -1,0 +1,175 @@
+# The catch-up map. `demand` (1 to 5) is a judgment based on 2026 job posting
+# analyses, not a measurement. Edit it freely, then run `catchup seed`.
+- id: llm-basics
+  stage: Foundations
+  title: How LLM APIs work
+  summary: Tokens, context windows, sampling and why the same prompt can give different answers.
+  why: Every other topic assumes you know what goes into a request and what it costs.
+  demand: 5
+- id: context-engineering
+  stage: Foundations
+  title: Prompting and context engineering
+  summary: Deciding what the model sees, in what order, and what to leave out.
+  why: Most quality problems are fixed here, before anyone reaches for a bigger model.
+  demand: 4
+  prerequisites: [llm-basics]
+- id: structured-output
+  stage: Foundations
+  title: Structured output
+  summary: Getting data that matches a schema instead of text you have to parse.
+  why: It is what lets ordinary code depend on a model's answer.
+  demand: 4
+  prerequisites: [llm-basics]
+- id: tool-use
+  stage: Foundations
+  title: Tool calling
+  summary: Letting a model ask your code to run a function, then using the result.
+  why: Agents, MCP and most product features are built on this one mechanism.
+  demand: 5
+  prerequisites: [structured-output]
+- id: model-choice
+  stage: Foundations
+  title: Choosing a model
+  summary: Matching small, large and reasoning models to the job.
+  why: Interviewers ask why you picked a model, and "it was the best one" is not an answer.
+  demand: 3
+  prerequisites: [llm-basics]
+- id: cost-latency
+  stage: Foundations
+  title: Cost, speed and caching
+  summary: Prompt caching, batching, streaming and routing easy work to cheap models.
+  why: A feature that works but costs too much does not ship.
+  demand: 3
+  prerequisites: [llm-basics]
+- id: embeddings
+  stage: Retrieval
+  title: Embeddings
+  summary: Turning text into vectors so that similar meanings sit close together.
+  why: The basis of semantic search, deduplication and clustering.
+  demand: 4
+  prerequisites: [llm-basics]
+- id: vector-databases
+  stage: Retrieval
+  title: Vector databases
+  summary: Storing embeddings and finding the nearest ones quickly.
+  why: Named directly in many AI engineer postings.
+  demand: 4
+  prerequisites: [embeddings]
+- id: chunking
+  stage: Retrieval
+  title: Preparing documents
+  summary: Splitting, cleaning and labelling documents before they are indexed.
+  why: Bad chunks are one of the most common reasons retrieval fails.
+  demand: 3
+  prerequisites: [embeddings]
+- id: rag
+  stage: Retrieval
+  title: Retrieval-augmented generation
+  summary: Finding relevant text first, then asking the model to answer from it.
+  why: One of the most requested skills, often in the same posting as agents.
+  demand: 5
+  prerequisites: [vector-databases, chunking]
+- id: hybrid-search
+  stage: Retrieval
+  title: Hybrid search and reranking
+  summary: Combining keyword and vector search, then reordering the results.
+  why: Usually the first upgrade when a basic retrieval system disappoints.
+  demand: 3
+  prerequisites: [rag]
+- id: agent-loops
+  stage: Agents
+  title: Agents and workflows
+  summary: Loops where the model picks the next step, and fixed pipelines where your code does.
+  why: The most requested skill in the role, and knowing when not to use one is part of it.
+  demand: 5
+  prerequisites: [tool-use]
+- id: mcp
+  stage: Agents
+  title: Model Context Protocol
+  summary: A shared standard for connecting AI apps to tools and data.
+  why: It has become the default way to expose a system to agents.
+  demand: 4
+  prerequisites: [tool-use]
+- id: agent-frameworks
+  stage: Agents
+  title: Agent frameworks
+  summary: What LangGraph and similar libraries add over a plain loop.
+  why: Postings name them, and you should be able to say what they save you.
+  demand: 4
+  prerequisites: [agent-loops]
+- id: agent-memory
+  stage: Agents
+  title: Memory and long tasks
+  summary: Carrying state across steps and sessions without filling the context window.
+  why: Agents that run for more than a few minutes depend on it.
+  demand: 3
+  prerequisites: [agent-loops]
+- id: multi-agent
+  stage: Agents
+  title: Multi-agent systems
+  summary: Splitting work between agents, and what coordination costs.
+  why: Often overused, so a clear view of the trade-offs stands out.
+  demand: 3
+  prerequisites: [agent-loops]
+- id: human-approval
+  stage: Agents
+  title: Permissions and human approval
+  summary: Deciding which actions an agent may take alone.
+  why: Companies will not give an agent real access without it.
+  demand: 3
+  prerequisites: [agent-loops]
+- id: coding-agents
+  stage: Agents
+  title: Working with coding agents
+  summary: Instructions, skills, subagents and review habits for tools like Claude Code and Cursor.
+  why: Expected of nearly every engineer now, not only AI engineers.
+  demand: 3
+- id: evals
+  stage: Quality
+  title: Evals
+  summary: Tests for systems whose output changes from run to run.
+  why: The clearest sign that someone has shipped a real AI feature.
+  demand: 5
+  prerequisites: [llm-basics]
+- id: llm-judges
+  stage: Quality
+  title: Model-graded evals
+  summary: Using a model to score output, and checking that its scores can be trusted.
+  why: Needed whenever quality cannot be checked with ordinary code.
+  demand: 4
+  prerequisites: [evals]
+- id: tracing
+  stage: Quality
+  title: Tracing and observability
+  summary: Recording each step of a run so you can see what happened and why.
+  why: You cannot debug or improve an agent without it.
+  demand: 4
+  prerequisites: [agent-loops]
+- id: guardrails
+  stage: Quality
+  title: Prompt injection and guardrails
+  summary: Handling hostile input and limiting the damage when something gets through.
+  why: The main security risk specific to LLM applications.
+  demand: 4
+  prerequisites: [tool-use]
+- id: llm-ops
+  stage: Production
+  title: Shipping LLM features
+  summary: Versioned prompts, rollouts, fallbacks, retries and handling provider outages.
+  why: This is where your existing engineering experience counts most.
+  demand: 4
+  prerequisites: [evals, tracing]
+- id: fine-tuning
+  stage: Production
+  title: Fine-tuning
+  summary: Training an existing model further on your own examples, and when that is worth it.
+  why: Appears in a good share of postings, though most teams need it less than they expect.
+  demand: 3
+  prerequisites: [evals]
+- id: open-models
+  stage: Production
+  title: Running open models
+  summary: Hosting models yourself, quantization and serving tools.
+  why: Matters where privacy, cost or offline use rules out a hosted API.
+  demand: 2
+  prerequisites: [model-choice]
