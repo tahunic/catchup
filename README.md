@@ -74,7 +74,7 @@ The first run downloads a small embedding model. It runs on your machine and nee
 
 Both the database and the web app run on [Railway](https://railway.com), in one project.
 
-1. **Database.** Create a Railway project and add a Postgres database to it. Copy its public connection string, `DATABASE_PUBLIC_URL`, into `DATABASE_URL` in your local `.env`. Then run `uv run catchup migrate` and `uv run catchup seed` once. Add `--no-samples` to leave out the sample issues. The course always loads.
+1. **Database.** Create a Railway project and add a Postgres database to it. Open its Connect tab and copy the public network connection URL into `DATABASE_URL` in your local `.env`. Then run `uv run catchup migrate` and `uv run catchup seed` once. Add `--no-samples` to leave out the sample issues. The course always loads.
 2. **Web app.** In the same project, add a service from this GitHub repository. In its settings, set the root directory to `/web` and the watch paths to `/web/**`, so it only redeploys when the web app changes. Under Networking, generate a domain. Add these variables:
    - `DATABASE_URL`: `${{Postgres.DATABASE_URL}}`, which uses Railway's private network
    - `OWNER_EMAIL`, `ANTHROPIC_API_KEY`
