@@ -24,7 +24,12 @@ class LLM:
         if client is None and not settings.api_key:
             raise SystemExit("ANTHROPIC_API_KEY is not set.")
         self.conn, self.tracer, self.settings = conn, tracer, settings
-        self.client = client or anthropic.Anthropic(api_key=settings.api_key, max_retries=4)
+        # tracing.py records every call with its prompt and answer. The SDK's own OpenTelemetry
+        # spans would reach Langfuse too, through the provider Langfuse registers, as extra
+        # traces without content.
+        self.client = client or anthropic.Anthropic(
+            api_key=settings.api_key, max_retries=4, open_telemetry=False
+        )
 
     def check_budget(self) -> None:
         spent = float(
