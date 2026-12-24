@@ -23,7 +23,8 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
         <header>
           <p className="soft">
             {issue.kind === "news" ? "News" : (issue.topic ?? "Lesson")},{" "}
-            {formatDate(issue.published_at)}, {issue.reading_minutes} min read
+            {issue.in_course ? "course lesson" : formatDate(issue.published_at)},{" "}
+            {issue.reading_minutes} min read
           </p>
           <h1>{issue.title}</h1>
           <p className="lead">{issue.dek}</p>

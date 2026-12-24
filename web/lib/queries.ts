@@ -12,9 +12,14 @@ export type Topic = {
   summary: string;
   why: string;
   demand: number;
+  prerequisites: string[];
   score: number | null;
+  /** The course lesson for the topic, or the latest weekly one if there is no course lesson. */
   lesson_slug: string | null;
   lesson_title: string | null;
+  lesson_dek: string | null;
+  lesson_minutes: number | null;
+  lesson_read: boolean;
 };
 
 export type IssueRow = {
@@ -52,14 +57,17 @@ export const formatDate = (date: Date) =>
 
 export async function getTopics(userId: string): Promise<Topic[]> {
   return db()<Topic[]>`
-    select t.id, t.stage, t.title, t.summary, t.why, t.demand, m.score,
-           l.slug as lesson_slug, l.title as lesson_title
+    select t.id, t.stage, t.title, t.summary, t.why, t.demand, t.prerequisites, m.score,
+           l.slug as lesson_slug, l.title as lesson_title, l.dek as lesson_dek,
+           l.reading_minutes as lesson_minutes, coalesce(l.read, false) as lesson_read
     from topics t
     left join mastery m on m.topic_id = t.id and m.user_id = ${userId}
     left join lateral (
-      select slug, title from issues
-      where topic_id = t.id and kind = 'lesson' and status = 'published'
-      order by published_at desc limit 1
+      select i.slug, i.title, i.dek, i.reading_minutes,
+             exists (select 1 from reads r where r.issue_id = i.id and r.user_id = ${userId}) as read
+      from issues i
+      where i.topic_id = t.id and i.kind = 'lesson' and i.status = 'published'
+      order by i.in_course desc, i.published_at desc limit 1
     ) l on true
     order by t.position`;
 }
@@ -77,7 +85,7 @@ export async function getIssues(userId: string): Promise<IssueRow[]> {
         and a.context = 'quiz'
       where q.issue_id = i.id
     ) q on true
-    where i.status = 'published'
+    where i.status = 'published' and not i.in_course
     order by i.published_at desc
     limit 100`;
 }
@@ -105,6 +113,7 @@ export async function getIssue(slug: string) {
     reading_minutes: number;
     published_at: Date;
     is_sample: boolean;
+    in_course: boolean;
     sources: { n: number; title: string; url: string }[];
     related: { slug: string; title: string }[];
   };

@@ -7,10 +7,10 @@ from types import SimpleNamespace as NS
 import pytest
 from conftest import SETTINGS, fake_embed, reply, text, tool
 
-from catchup import collect, lesson, news, seed, web
+from catchup import cli, collect, lesson, news, seed, web
 from catchup.config import cost
 from catchup.llm import BudgetExceeded
-from catchup.models import Draft, Quiz, Source
+from catchup.models import ChoiceQuestion, Draft, OpenQuestion, Quiz, Source
 from catchup.publish import slugify
 from catchup.review import code_checks, format_sources
 
@@ -116,7 +116,10 @@ def test_failed_check_gets_one_rewrite_with_the_notes(conn, tracer, make_llm, st
     )
     assert news.run(conn, tracer, llm, fake_embed)[0] == "published"
     assert "Invented number" in llm.client.requests[3]["messages"][0]["content"]
-    titles = [r["title"] for r in conn.execute("select title from issues where not is_sample")]
+    titles = [
+        r["title"]
+        for r in conn.execute("select title from issues where not is_sample and not in_course")
+    ]
     assert titles == ["Second"]
 
 
@@ -125,7 +128,7 @@ def test_second_failure_is_kept_but_not_published(conn, tracer, make_llm, storie
         rate_all(8), reply(news_draft()), reply(MAJOR), reply(news_draft()), reply(MAJOR)
     )
     assert news.run(conn, tracer, llm, fake_embed)[0] == "rejected"
-    issue = conn.execute("select * from issues where not is_sample").fetchone()
+    issue = conn.execute("select * from issues where not is_sample and not in_course").fetchone()
     assert issue["status"] == "rejected" and issue["eval"]["attempts"] == 2
     # The stories stay available for the next brief.
     assert not conn.execute("select 1 from items where used_in is not null").fetchone()
@@ -181,6 +184,8 @@ def test_agent_searches_reads_and_submits(conn, tracer, make_llm, monkeypatch):
     )
     status, slug = lesson.run(conn, tracer, llm, fake_embed)
     assert status == "published"
+    # The reader has the course lesson already, so the agent is told to go further.
+    assert "course lesson on this topic" in llm.client.requests[0]["messages"][0]["content"]
     source = conn.execute(
         "select s.* from issue_sources s join issues i on i.id = s.issue_id where slug = %s",
         (slug,),
@@ -307,6 +312,53 @@ def test_private_addresses_are_blocked(url):
 def test_haiku_long_prompt_costs_more():
     assert cost("claude-haiku-5-5", 100_000, 0) == pytest.approx(0.01)
     assert cost("claude-haiku-5-5", 100_001, 0) > 0.05
+
+
+def course_draft(meta, body):
+    def choice(q):
+        options = list(q["options"])
+        correct = options.pop(q["correct"])
+        return ChoiceQuestion(
+            topic_id=q["topic"],
+            prompt=q["prompt"],
+            correct_answer=correct,
+            wrong_answers=options,
+            explanation=q["explanation"],
+        )
+
+    questions = meta["questions"]
+    opens = [q for q in questions if q.get("kind") == "open"]
+    assert len(opens) == 1, "one open question"
+    quiz = Quiz(
+        choices=[choice(q) for q in questions if q.get("kind", "choice") == "choice"],
+        open=OpenQuestion(
+            topic_id=opens[0]["topic"],
+            prompt=opens[0]["prompt"],
+            model_answer=opens[0]["model_answer"],
+            explanation=opens[0]["explanation"],
+        ),
+    )
+    sources = [Source(s["title"], s["url"], "") for s in meta["sources"]]
+    return Draft("lesson", meta["title"], meta["dek"], body, quiz, sources, meta["topic"])
+
+
+def test_every_topic_has_a_course_lesson_that_passes_the_code_checks(conn):
+    topics = {row["id"] for row in conn.execute("select id from topics")}
+    paths = sorted((seed.SEED / "course").glob("*.md"))
+    assert {path.stem for path in paths} == topics
+    for path in paths:
+        meta, body = seed.parse(path.read_text())
+        assert meta["topic"] == path.stem, path.name
+        assert code_checks(course_draft(meta, body), topics) == [], path.name
+        # The quiz and the summary are text for readers too.
+        text = json.dumps([meta["title"], meta["dek"], meta["questions"]], ensure_ascii=False)
+        assert "—" not in text and ";" not in text, path.name
+    loaded = conn.execute("select count(*) as n from issues where in_course").fetchone()["n"]
+    assert loaded == len(topics)
+
+
+def test_course_lessons_do_not_count_as_this_weeks_lesson(conn):
+    assert not cli.recent(conn, "lesson")
 
 
 def test_seed_can_run_twice(conn):

@@ -62,7 +62,7 @@ def recent(conn, kind: str) -> bool:
     return bool(
         conn.execute(
             """select 1 from issues where kind = %s and status = 'published' and not is_sample
-           and published_at > now() - interval '20 hours'""",
+           and not in_course and published_at > now() - interval '20 hours'""",
             (kind,),
         ).fetchone()
     )

@@ -39,6 +39,29 @@ export function nextReview(
   return Math.round(interval * 2.5);
 }
 
+type CourseTopic = {
+  id: string;
+  demand: number;
+  prerequisites: string[];
+  score: number | null;
+  lesson_slug: string | null;
+  lesson_read: boolean;
+};
+
+/**
+ * The course lesson to read next, or null when none is left. Topics you know well are skipped.
+ * Topics you are ready for come first, then the ones employers want most and you know least.
+ * `topics` must be in map order. The same rule picks the Sunday topic in pipeline/lesson.py.
+ */
+export function nextLesson<T extends CourseTopic>(topics: T[]): T | null {
+  const ready = new Set(topics.filter((t) => t.lesson_read || (t.score ?? 0) >= 0.5).map((t) => t.id));
+  const blocked = (t: T) => (t.prerequisites.every((p) => ready.has(p)) ? 0 : 1);
+  const value = (t: T) => t.demand * (1 - (t.score ?? 0));
+  const left = topics.filter((t) => t.lesson_slug && !t.lesson_read && level(t.score) !== "solid");
+  // Array sort is stable, so ties keep map order.
+  return left.sort((a, b) => blocked(a) - blocked(b) || value(b) - value(a))[0] ?? null;
+}
+
 /** Share of the map that is solid, weighted by how often employers ask for each topic. */
 export function readiness(topics: { demand: number; score: number | null }[]): number {
   const total = topics.reduce((sum, t) => sum + t.demand, 0);

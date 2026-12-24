@@ -18,8 +18,7 @@ export default async function MapPage() {
       <section>
         <h1>What you have missed, in the order to learn it</h1>
         <p className="lead">
-          Each Sunday lesson takes the most valuable topic you are ready for. Quiz answers move the
-          bars.
+          Every topic has a lesson you can read now, in any order. Quiz answers move the bars.
         </p>
       </section>
       {stages.map((stage) => (
@@ -50,6 +49,10 @@ function TopicRow({ topic }: { topic: Topic }) {
         {topic.lesson_slug && (
           <p>
             <Link href={`/issues/${topic.lesson_slug}`}>{topic.lesson_title}</Link>
+            <span className="soft">
+              {", "}
+              {topic.lesson_read ? "read" : `${topic.lesson_minutes} min`}
+            </span>
           </p>
         )}
       </div>

@@ -1,4 +1,4 @@
-"""Loads the topic map, the placement quiz and the sample issues. Safe to run again."""
+"""Loads the topic map, the placement quiz, the course and the sample issues. Safe to run again."""
 
 import json
 import random
@@ -36,30 +36,40 @@ def seed(conn: psycopg.Connection, samples: bool = True) -> None:
                 ),
             )
         _questions(conn, None, yaml.safe_load((SEED / "placement.yaml").read_text()))
+        # The course is part of the app, so it loads even without the samples.
+        for path in sorted((SEED / "course").glob("*.md")):
+            _issue(conn, path.read_text(), course=True)
         if samples:
             for path in sorted((SEED / "issues").glob("*.md")):
                 _issue(conn, path.read_text())
 
 
-def _issue(conn: psycopg.Connection, text: str) -> None:
+def parse(text: str) -> tuple[dict[str, Any], str]:
+    """Splits a seed issue into its YAML front matter and its Markdown body."""
     _, front, body = text.split("---\n", 2)
-    meta = yaml.safe_load(front)
+    return yaml.safe_load(front), body.strip()
+
+
+def _issue(conn: psycopg.Connection, text: str, course: bool = False) -> None:
+    meta, body = parse(text)
     issue_id = conn.execute(
         """insert into issues (kind, slug, title, dek, body_md, topic_id, reading_minutes, status,
-                               is_sample, published_at)
-           values (%s, %s, %s, %s, %s, %s, %s, 'published', true, %s)
+                               is_sample, in_course, published_at)
+           values (%s, %s, %s, %s, %s, %s, %s, 'published', %s, %s, coalesce(%s, now()))
            on conflict (slug) do update set title = excluded.title, dek = excluded.dek,
              body_md = excluded.body_md, reading_minutes = excluded.reading_minutes
            returning id""",
         (
-            meta["kind"],
+            "lesson" if course else meta["kind"],
             meta["slug"],
             meta["title"],
             meta["dek"],
-            body.strip(),
+            body,
             meta.get("topic"),
             reading_minutes(body),
-            meta["published_at"],
+            not course,
+            course,
+            meta.get("published_at"),
         ),
     ).fetchone()["id"]
     for n, source in enumerate(meta["sources"], 1):

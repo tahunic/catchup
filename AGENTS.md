@@ -4,7 +4,8 @@ AI news and lessons with quizzes, spaced review and a topic map.
 
 - `db/migrations`: plain SQL, the single source of truth for the schema. Never edit an applied
   file, add a new one.
-- `db/seed`: topic map, placement quiz, sample issues.
+- `db/seed`: topic map, placement quiz, one course lesson per topic, sample issues. Course lessons
+  must pass the code checks in `review.py` (a test enforces it).
 - `pipeline/`: Python. `news.py` is a fixed workflow, `lesson.py` is an agent, `review.py` is the
   quality gate that both must pass. Every model call goes through `llm.py`, which adds tracing and
   the budget.

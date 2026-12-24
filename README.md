@@ -3,7 +3,8 @@
 A personal app for software engineers who want to catch up on AI and stay there.
 
 - **News** on Tuesday and Friday. Three to five stories, about five minutes, each with why it matters to you.
-- **A lesson** on Sunday, about eight minutes, on the most valuable topic you have not learned yet.
+- **A course** of 25 lessons, one per topic, ready from the first day. The home page suggests the most useful one you are ready for.
+- **A lesson** on Sunday, about eight minutes, that goes deeper on the most valuable topic you have not learned yet.
 - **A quiz** after each one. Questions you miss come back after 2, 5, 13 and 33 days.
 - **A map** of 25 topics that AI engineer roles ask for, showing what you know and what you have missed.
 - **Stats**: progress weighted by job demand, accuracy, weekly streak and weak spots.
@@ -56,7 +57,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with the email you set. Three sample issues and the placement quiz work without any keys. Without an Anthropic key, you grade your own written answers.
+Open http://localhost:3000 and sign in with the email you set. The course, three sample issues and the placement quiz work without any keys. Without an Anthropic key, you grade your own written answers.
 
 To create real issues, add `ANTHROPIC_API_KEY` to `.env`, then run these in `pipeline`:
 
@@ -71,7 +72,7 @@ The first run downloads a small embedding model. It runs on your machine and nee
 
 ## Put it online
 
-1. **Database.** Create a free Postgres project on [Neon](https://neon.tech) and copy the connection string. Put it in `DATABASE_URL` and run `uv run catchup migrate` and `uv run catchup seed` once. Add `--no-samples` to leave out the sample issues.
+1. **Database.** Create a free Postgres project on [Neon](https://neon.tech) and copy the connection string. Put it in `DATABASE_URL` and run `uv run catchup migrate` and `uv run catchup seed` once. Add `--no-samples` to leave out the sample issues. The course always loads.
 2. **Web app.** Import this repository on [Vercel](https://vercel.com) and set the root directory to `web`. Add these environment variables:
    - `DATABASE_URL`, `OWNER_EMAIL`, `ANTHROPIC_API_KEY`
    - `NEXTAUTH_URL`: the address of your app, such as `https://your-app.vercel.app`
@@ -86,13 +87,14 @@ GitHub pauses scheduled workflows in public repositories after 60 days without a
 
 ## Invite friends
 
-Open **People** at the bottom of the app and add the email address on their GitHub account. They get their own map, reviews and stats, and read the same issues as you. Your own results decide which lesson comes next. Nobody else can sign in, and removing someone takes effect at once.
+Open **People** at the bottom of the app and add the email address on their GitHub account. They get their own map, reviews and stats, and read the same issues as you. Their own results decide which course lesson they see next. Your results decide the Sunday topic. Nobody else can sign in, and removing someone takes effect at once.
 
 ## Change it
 
 | To change | Edit |
 |---|---|
 | Topics and how much each one counts | `db/seed/topics.yaml`, then run `catchup seed` |
+| Course lessons | `db/seed/course/<topic>.md`, then run `catchup seed`. A new topic needs a lesson too. |
 | News sources | `pipeline/feeds.yaml` |
 | Tone, length and quiz rules | `pipeline/src/catchup/prompts.py` |
 | Review intervals and mastery | `web/lib/learning.ts` |

@@ -3,11 +3,16 @@ on:
   schedule:
     - cron: "17 5 * * 2,5" # news on Tuesday and Friday, 05:17 UTC
     - cron: "17 6 * * 0" # lesson on Sunday, 06:17 UTC
+  # A push that changes the schema or the seed applies it, so new migrations and edited course
+  # lessons reach the database without a manual step.
+  push:
+    branches: [main]
+    paths: ["db/**"]
   workflow_dispatch:
     inputs:
       kind:
         type: choice
-        options: [news, lesson, eval]
+        options: [news, lesson, eval, seed]
         default: news
       topic:
         description: Topic id for a lesson (optional)
@@ -18,7 +23,7 @@ concurrency:
 jobs:
   publish:
     # Set the repository variable PUBLISH_ENABLED to true once the secrets are in place.
-    if: github.event_name == 'workflow_dispatch' || vars.PUBLISH_ENABLED == 'true'
+    if: github.event_name != 'schedule' || vars.PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -32,7 +37,7 @@ jobs:
       LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
       MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
       FASTEMBED_CACHE_PATH: ${{ github.workspace }}/.fastembed_cache
-      KIND: ${{ inputs.kind || (github.event.schedule == '17 6 * * 0' && 'lesson' || 'news') }}
+      KIND: ${{ github.event_name == 'push' && 'seed' || inputs.kind || (github.event.schedule == '17 6 * * 0' && 'lesson' || 'news') }}
       TOPIC: ${{ inputs.topic }}
     steps:
       - uses: actions/checkout@v5
@@ -42,7 +47,9 @@ jobs:
       - run: uv sync --locked --no-dev
       - run: uv run --no-dev catchup migrate
       - run: |
-          if [ "$KIND" = lesson ] && [ -n "$TOPIC" ]; then
+          if [ "$KIND" = seed ]; then
+            uv run --no-dev catchup seed --no-samples
+          elif [ "$KIND" = lesson ] && [ -n "$TOPIC" ]; then
             uv run --no-dev catchup lesson --topic "$TOPIC"
           else
             uv run --no-dev catchup "$KIND"

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { linkCitations } from "@/lib/citations";
-import { level, nextMastery, nextReview, readiness, weekStreak } from "@/lib/learning";
+import { level, nextLesson, nextMastery, nextReview, readiness, weekStreak } from "@/lib/learning";
 
 describe("mastery", () => {
   test("four good answers in a row make a topic solid", () => {
@@ -45,4 +45,34 @@ test("citations become links, except in code and existing links", () => {
   expect(linkCitations("Fact. [1][2]")).toBe("Fact. [\\[1\\]](#source-1)[\\[2\\]](#source-2)");
   expect(linkCitations("`rows[1]` and [3](https://a.com)")).toBe("`rows[1]` and [3](https://a.com)");
   expect(linkCitations("```\nrows[1]\n```")).toBe("```\nrows[1]\n```");
+});
+
+describe("next course lesson", () => {
+  const topic = (id: string, demand: number, prerequisites: string[] = [], extra = {}) => ({
+    id,
+    demand,
+    prerequisites,
+    score: null as number | null,
+    lesson_slug: id,
+    lesson_read: false,
+    ...extra,
+  });
+
+  test("starts with a topic that needs nothing else, even if another is asked for more", () => {
+    const topics = [topic("basics", 3), topic("rag", 5, ["basics"])];
+    expect(nextLesson(topics)?.id).toBe("basics");
+  });
+  test("reading a lesson opens the topics that build on it", () => {
+    const topics = [topic("basics", 3, [], { lesson_read: true }), topic("rag", 5, ["basics"])];
+    expect(nextLesson(topics)?.id).toBe("rag");
+  });
+  test("prefers what is asked for most and known least, then map order", () => {
+    const topics = [topic("a", 3), topic("b", 5, [], { score: 0.6 }), topic("c", 4), topic("d", 4)];
+    expect(nextLesson(topics)?.id).toBe("c");
+  });
+  test("skips solid topics and stops when nothing is left", () => {
+    expect(nextLesson([topic("a", 5, [], { score: 0.9 })])).toBeNull();
+    expect(nextLesson([topic("a", 5, [], { lesson_read: true })])).toBeNull();
+    expect(nextLesson([topic("a", 5, [], { lesson_slug: null })])).toBeNull();
+  });
 });

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GapChart } from "@/components/gap-chart";
 import { Shell } from "@/components/shell";
 import { requireUser } from "@/lib/auth";
-import { level } from "@/lib/learning";
+import { level, nextLesson } from "@/lib/learning";
 import {
   formatDate,
   getIssues,
@@ -21,6 +21,9 @@ export default async function Today() {
   const solid = topics.filter((t) => level(t.score) === "solid").length;
   const learning = topics.filter((t) => level(t.score) === "learning").length;
   const next = issues.find((i) => !i.read_at);
+  const lesson = nextLesson(topics);
+  const course = topics.filter((t) => t.lesson_slug);
+  const courseRead = course.filter((t) => t.lesson_read).length;
 
   return (
     <Shell user={user}>
@@ -71,10 +74,27 @@ export default async function Today() {
             </Link>
           </div>
         </section>
+      ) : lesson ? (
+        <section className="next">
+          <p className="soft small">
+            Next in the course, {courseRead} of {course.length} lessons read
+          </p>
+          <h2>{lesson.lesson_title}</h2>
+          <p>{lesson.lesson_dek}</p>
+          <div className="actions">
+            <Link className="button" href={`/issues/${lesson.lesson_slug}`}>
+              Read it, {lesson.lesson_minutes} min
+            </Link>
+            <Link href="/map">See the whole course</Link>
+          </div>
+        </section>
       ) : (
         <section className="next">
           <h2>You are up to date</h2>
-          <p>News comes on Tuesday and Friday, and a new lesson on Sunday.</p>
+          <p>
+            You have read the course lessons you need. News comes on Tuesday and Friday, and a new
+            lesson on Sunday.
+          </p>
         </section>
       )}
 

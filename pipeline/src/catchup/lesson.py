@@ -23,11 +23,12 @@ MAX_SEARCHES = 5
 def choose_topic(conn: psycopg.Connection, owner_email: str) -> dict[str, Any]:
     """The topic you know least about, weighted by job demand, once you have its prerequisites.
 
-    Topics without a lesson come first. After that the cycle starts again.
+    Topics without a weekly lesson come first. After that the cycle starts again. Course lessons
+    do not count here, because every topic has one.
     """
     rows = conn.execute(
         """select t.*, coalesce(m.score, 0) as mastery,
-                  (select count(*) from issues i where i.topic_id = t.id
+                  (select count(*) from issues i where i.topic_id = t.id and not i.in_course
                    and i.kind = 'lesson' and i.status = 'published') as lessons
            from topics t
            left join users u on u.email = %s
@@ -194,6 +195,18 @@ def research_and_write(
     raise RuntimeError(f"The agent did not finish within {MAX_STEPS} steps")
 
 
+def course_note(course: dict[str, Any] | None) -> str:
+    """Readers have the course lesson already, so the weekly one has to add something."""
+    if not course:
+        return ""
+    headings = [line[3:] for line in course["body_md"].splitlines() if line.startswith("## ")]
+    return (
+        f"\n\nThe reader can already read the course lesson on this topic: {course['title']}. "
+        f"{course['dek']} Its sections: {'; '.join(headings)}. Do not repeat it. Go deeper, cover "
+        "what it leaves out, or report what has changed in current practice."
+    )
+
+
 def run(
     conn: psycopg.Connection, tracer: Tracer, llm: LLM, embed: Embedder, topic_id: str | None = None
 ) -> tuple[str, str]:
@@ -204,6 +217,9 @@ def run(
     else:
         topic = choose_topic(conn, llm.settings.owner_email)
     topics = [row["id"] for row in conn.execute("select id from topics order by position")]
+    course = conn.execute(
+        "select title, dek, body_md from issues where in_course and topic_id = %s", (topic["id"],)
+    ).fetchone()
 
     research = Research(conn, tracer, embed)
     messages: list[dict[str, Any]] = [
@@ -212,6 +228,7 @@ def run(
             "content": (
                 f"Topic: {topic['title']} ({topic['id']})\n{topic['summary']}\n"
                 f"Why it matters: {topic['why']}\n\nTopic ids for the quiz: {', '.join(topics)}"
+                + course_note(course)
             ),
         }
     ]
