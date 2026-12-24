@@ -72,14 +72,19 @@ The first run downloads a small embedding model. It runs on your machine and nee
 
 ## Put it online
 
-1. **Database.** Create a free Postgres project on [Neon](https://neon.tech) and copy the connection string. Put it in `DATABASE_URL` and run `uv run catchup migrate` and `uv run catchup seed` once. Add `--no-samples` to leave out the sample issues. The course always loads.
-2. **Web app.** Import this repository on [Vercel](https://vercel.com) and set the root directory to `web`. Add these environment variables:
-   - `DATABASE_URL`, `OWNER_EMAIL`, `ANTHROPIC_API_KEY`
-   - `NEXTAUTH_URL`: the address of your app, such as `https://your-app.vercel.app`
+Both the database and the web app run on [Railway](https://railway.com), in one project.
+
+1. **Database.** Create a Railway project and add a Postgres database to it. Copy its public connection string, `DATABASE_PUBLIC_URL`, into `DATABASE_URL` in your local `.env`. Then run `uv run catchup migrate` and `uv run catchup seed` once. Add `--no-samples` to leave out the sample issues. The course always loads.
+2. **Web app.** In the same project, add a service from this GitHub repository. In its settings, set the root directory to `/web` and the watch paths to `/web/**`, so it only redeploys when the web app changes. Under Networking, generate a domain. Add these variables:
+   - `DATABASE_URL`: `${{Postgres.DATABASE_URL}}`, which uses Railway's private network
+   - `OWNER_EMAIL`, `ANTHROPIC_API_KEY`
+   - `NEXTAUTH_URL`: the address of your app, such as `https://your-app.up.railway.app`
    - `NEXTAUTH_SECRET`: the output of `openssl rand -base64 32`
    - `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`: see the next step
-3. **Sign-in.** On GitHub, open Settings, Developer settings, OAuth Apps and create an app. The callback URL is `https://your-app.vercel.app/api/auth/callback/github`. `OWNER_EMAIL` must be a verified email on your GitHub account.
-4. **Schedule.** In this repository, open Settings, Secrets and variables, Actions. Add the secrets `DATABASE_URL`, `OWNER_EMAIL` and `ANTHROPIC_API_KEY`. Run the Publish workflow by hand once. When it works, add the variable `PUBLISH_ENABLED` with the value `true`.
+3. **Sign-in.** On GitHub, open Settings, Developer settings, OAuth Apps and create an app. The callback URL is `https://your-app.up.railway.app/api/auth/callback/github`. `OWNER_EMAIL` must be a verified email on your GitHub account.
+4. **Schedule.** In this repository, open Settings, Secrets and variables, Actions. Add the secrets `DATABASE_URL`, `OWNER_EMAIL` and `ANTHROPIC_API_KEY`. `DATABASE_URL` here must be the public connection string, because GitHub Actions runs outside Railway. Run the Publish workflow by hand once. When it works, add the variable `PUBLISH_ENABLED` with the value `true`.
+
+A push to `main` that changes `db/` runs the Publish workflow too. It applies new migrations and loads the seed, including edited course lessons.
 
 If an issue fails the quality check, the workflow fails and GitHub can notify you. The reason is on the Runs page.
 
